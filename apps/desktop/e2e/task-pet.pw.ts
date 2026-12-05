@@ -149,22 +149,26 @@ async function verifyPetSize(page: Page, pet: Page, mode: Mode) {
   await page.getByRole('button', { name: '预览动作' }).click();
 }
 
-async function expectCreditAligned(tray: Locator) {
+async function expectCreditBesideTitle(tray: Locator) {
   const credit = await tray.locator('.companion-pet-reset-credits').boundingBox();
-  const value = await tray.locator('.companion-pet-usage-metric strong').first().boundingBox();
-  expect(credit && value && Math.abs(credit.x + credit.width - value.x - value.width) < 1).toBeTruthy();
+  const title = await tray.locator('.companion-pet-usage-title strong').boundingBox();
+  if (!title || !credit) throw new Error('Expected the usage title and reset credits to be visible');
+  const gap = credit.x - (title.x + title.width);
+  expect(gap).toBeGreaterThanOrEqual(0);
+  expect(gap).toBeLessThanOrEqual(4);
+  expect(Math.abs(credit.y + credit.height / 2 - title.y - title.height / 2)).toBeLessThan(1);
 }
 
 async function verifySingleQuota(page: Page, pet: Page, mode: Mode) {
   const tray = pet.locator('.companion-pet-usage-tray');
   await pet.setViewportSize({ width: 210, height: 308 });
   await expect(tray.locator('.companion-pet-usage-metric')).toHaveCount(1);
-  await expectCreditAligned(tray);
+  await expectCreditBesideTitle(tray);
   await pet.screenshot({ path: resolve(screenshots, `desktop-${mode}-single-quota.png`), omitBackground: true });
   await page.evaluate(() => localStorage.setItem('codex-switch:global-font-size', '24'));
   await expect.poll(() => pet.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize)))
     .toBeGreaterThan(20);
-  await expectCreditAligned(tray);
+  await expectCreditBesideTitle(tray);
   expect(await tray.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
   await pet.screenshot({ path: resolve(screenshots, `desktop-${mode}-single-quota-large.png`), omitBackground: true });
   await page.evaluate(() => localStorage.setItem('codex-switch:global-font-size', '14'));
@@ -180,7 +184,7 @@ async function verifyUsage(page: Page, pet: Page, mode: Mode) {
     return rect.top + rect.height / 2;
   }));
   expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(1);
-  await expectCreditAligned(tray);
+  await expectCreditBesideTitle(tray);
   expect(await tray.evaluate(card => card.clientHeight)).toBeLessThan(56);
   for (const metric of await tray.locator('.companion-pet-usage-metric').all()) {
     const label = await metric.locator('small').boundingBox();
