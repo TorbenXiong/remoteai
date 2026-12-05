@@ -41,7 +41,13 @@ async function centers(items: Locator) {
   }));
 }
 
-for (const { plan, cards } of [{ plan: 'plus', cards: 1 }, { plan: 'pro', cards: 3 }, { plan: 'free', cards: 0 }]) {
+const previews = [
+  { plan: 'plus', cards: 1, windows: ['5小时', '7天'], remaining: ['72%', '57%'] },
+  { plan: 'pro', cards: 3, windows: ['7天'], remaining: ['38%'] },
+  { plan: 'free', cards: 0, windows: ['7天'], remaining: ['53%'] },
+];
+
+for (const { plan, cards, windows, remaining } of previews) {
   test(`aligns the ${plan} pet quota preview`, async ({ page }) => {
     await page.goto('/pet-preview.html?plan=' + plan, { waitUntil: 'commit' });
     await page.waitForURL(url => url.pathname === '/', { waitUntil: 'domcontentloaded' });
@@ -55,7 +61,9 @@ for (const { plan, cards } of [{ plan: 'plus', cards: 1 }, { plan: 'pro', cards:
       const cardsLabel = heading.getByRole('img', { name: /重置卡/ });
       if (cards) await expect(cardsLabel).toHaveText(String(cards));
       else await expect(cardsLabel).toHaveCount(0);
-      await expect(tray.locator('.companion-pet-usage-metric')).toHaveCount(cards ? 2 : 1);
+      const metrics = tray.locator('.companion-pet-usage-metric');
+      await expect(metrics.locator('small')).toHaveText(windows);
+      await expect(metrics.locator('strong')).toHaveText(remaining);
       for (const group of await heading.locator('small').all()) {
         const pair = group.locator(':scope > svg, :scope > span');
         await expect(pair).toHaveCount(2);

@@ -13,8 +13,8 @@ it("keeps the preview dashboard and pet on the selected demo account", async () 
     const pro = (await loadDashboard()).accounts.find(account => account.active);
     expect(pro).toEqual(await active());
     expect(pro?.plan).toBe("Pro");
-    expect(pro?.usage?.primary?.remainingPercent).toBe(86);
-    expect(pro?.usage?.secondary?.remainingPercent).toBe(38);
+    expect(pro?.usage?.primary).toBeUndefined();
+    expect(pro?.usage?.secondary).toMatchObject({ windowMinutes: 10080, remainingPercent: 38 });
     expect((await fetchResetCredits("demo-3")).credits).toHaveLength(3);
     await activateAccount("demo-4");
     const free = await active();

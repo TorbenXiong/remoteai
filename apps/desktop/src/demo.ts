@@ -70,8 +70,10 @@ export const DEMO_ACCOUNTS: Account[] = [
     metadataEditable: false,
     accountId: "workspace-pro",
     usage: {
-      primary: { usedPercent: 14, remainingPercent: 86, resetsAt: Date.now() / 1000 + 4500 },
-      secondary: { usedPercent: 62, remainingPercent: 38, resetsAt: Date.now() / 1000 + 410000 },
+      secondary: {
+        windowMinutes: 7 * 24 * 60, usedPercent: 62, remainingPercent: 38,
+        resetsAt: Date.now() / 1000 + 410000,
+      },
       fetchedAt: new Date(Date.now() - 12 * 60_000).toISOString(),
     },
   },
