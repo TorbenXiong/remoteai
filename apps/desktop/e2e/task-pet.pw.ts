@@ -266,6 +266,13 @@ async function verifyBuiltinAppearances(page: Page, pet: Page, mode: Mode) {
   await pet.reload();
   await expect(sprite).toHaveCSS('background-image', /deepseek-whale.*\.webp/);
   await pet.screenshot({ path: resolve(screenshots, `desktop-${mode}-whale.png`), omitBackground: true });
+  await group.getByText('Claude', { exact: true }).click();
+  await pet.reload();
+  await expect(sprite).toHaveAttribute('data-builtin', 'claude');
+  await expect(sprite).toHaveCSS('background-size', '800% 900%');
+  await expect(sprite).toHaveCSS('background-image', /claude.*\.webp/);
+  await pet.screenshot({ path: resolve(screenshots, `desktop-${mode}-claude.png`), omitBackground: true });
+  await group.screenshot({ path: resolve(screenshots, `desktop-${mode}-claude-selection.png`) });
   await group.getByText('龙娘', { exact: true }).click();
   await expect(sprite).toHaveCSS('background-image', /gpt-dragon.*\.webp/);
 }
