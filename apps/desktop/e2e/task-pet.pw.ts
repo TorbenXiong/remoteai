@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { mkdir, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { localBackend } from './cli-gui-support';
@@ -149,6 +149,27 @@ async function verifyPetSize(page: Page, pet: Page, mode: Mode) {
   await page.getByRole('button', { name: '预览动作' }).click();
 }
 
+async function expectCreditAligned(tray: Locator) {
+  const credit = await tray.locator('.companion-pet-reset-credits').boundingBox();
+  const value = await tray.locator('.companion-pet-usage-metric strong').first().boundingBox();
+  expect(credit && value && Math.abs(credit.x + credit.width - value.x - value.width) < 1).toBeTruthy();
+}
+
+async function verifySingleQuota(page: Page, pet: Page, mode: Mode) {
+  const tray = pet.locator('.companion-pet-usage-tray');
+  await pet.setViewportSize({ width: 210, height: 308 });
+  await expect(tray.locator('.companion-pet-usage-metric')).toHaveCount(1);
+  await expectCreditAligned(tray);
+  await pet.screenshot({ path: resolve(screenshots, `desktop-${mode}-single-quota.png`), omitBackground: true });
+  await page.evaluate(() => localStorage.setItem('codex-switch:global-font-size', '24'));
+  await expect.poll(() => pet.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize)))
+    .toBeGreaterThan(20);
+  await expectCreditAligned(tray);
+  expect(await tray.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
+  await pet.screenshot({ path: resolve(screenshots, `desktop-${mode}-single-quota-large.png`), omitBackground: true });
+  await page.evaluate(() => localStorage.setItem('codex-switch:global-font-size', '14'));
+}
+
 async function verifyUsage(page: Page, pet: Page, mode: Mode) {
   const tray = pet.locator('.companion-pet-usage-tray');
   await expect(tray).toContainText('82%');
@@ -159,9 +180,7 @@ async function verifyUsage(page: Page, pet: Page, mode: Mode) {
     return rect.top + rect.height / 2;
   }));
   expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(1);
-  const credit = await tray.locator('.companion-pet-reset-credits').boundingBox();
-  const firstValue = await tray.locator('.companion-pet-usage-metric strong').first().boundingBox();
-  expect(credit && firstValue && Math.abs(credit.x + credit.width - firstValue.x - firstValue.width) < 1).toBeTruthy();
+  await expectCreditAligned(tray);
   expect(await tray.evaluate(card => card.clientHeight)).toBeLessThan(56);
   for (const metric of await tray.locator('.companion-pet-usage-metric').all()) {
     const label = await metric.locator('small').boundingBox();
@@ -187,8 +206,10 @@ async function verifyUsage(page: Page, pet: Page, mode: Mode) {
   await page.evaluate(() => localStorage.setItem('codex-switch:global-font-size', '14'));
   await details.getByRole('button', { name: '刷新' }).click();
   await expect(tray).toContainText('77%');
+  await expect(details.locator('dl > div')).toHaveCount(5);
   await details.getByRole('button', { name: '关闭' }).click();
   await expect.poll(() => pet.evaluate(() => window.petWindowFixture.width)).toBe(210);
+  await verifySingleQuota(page, pet, mode);
   const usageToggle = page.getByRole('switch', { name: '数据卡片' });
   const portrait = pet.locator('.companion-pet-trigger');
   await portrait.click({ button: 'right' });
