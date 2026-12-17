@@ -66,6 +66,9 @@ impl<'a> Original<'a> {
             .sync_all()
             .map_err(|_| GuiError::ProjectFileWrite)?;
         verify_staging(&staged)?;
+        // Windows cannot replace the destination while our validation handle is open.
+        #[cfg(windows)]
+        drop(source);
         if !same_version(&before, &self.metadata()?) {
             return Err(GuiError::ProjectFileConflict);
         }
