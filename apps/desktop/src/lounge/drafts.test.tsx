@@ -49,15 +49,21 @@ it('keeps independent text, images and quotes through group and private conversa
   select('carol'); expect(editor.text).toBe('carol draft');
 });
 
-it('clears only sent content from its original conversation after the composer remounts', () => {
+it('clears a submitted draft immediately and preserves edits after the composer remounts on failure', () => {
   act(() => { editor.setText('submitted'); editor.setImages(['sent image']); });
   act(() => draftState.change(current => ({ ...current, reply })));
   const sent = draftState.draft;
-  const finish = editor.clearSent;
+  let restore!: (error: string) => void;
+  act(() => { restore = editor.clearForSend(sent); });
+  expect(editor.text).toBe('');
+  expect(editor.images).toEqual([]);
+  expect(draftState.draft.reply).toBeUndefined();
   select('bob'); act(() => editor.setText('other conversation'));
   select(''); act(() => editor.setText('new group edit'));
-  act(() => finish(sent));
-  expect(draftState.draft).toEqual({ text: 'new group edit', images: [], reply: undefined });
+  act(() => restore('client.lounge.sendFailed'));
+  expect(editor.text).toBe('new group edit');
+  expect(editor.images).toEqual([]);
+  expect(editor.failed?.message).toBe(sent);
   select('bob'); expect(editor.text).toBe('other conversation');
 });
 
